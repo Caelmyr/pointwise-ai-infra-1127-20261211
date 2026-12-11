@@ -8,7 +8,7 @@ from pathlib import Path
 from .app import COMMANDS, apply
 from .contracts import DeskError, encode, require
 from .db import Store
-from .diagnostics import bench, demo, fuzz
+from .diagnostics import bench, bench_weighted, demo, fuzz, fuzz_weighted
 
 
 INPUT_LIMIT = 262_144
@@ -48,13 +48,26 @@ def run(argv=None):
     stress = sub.add_parser('fuzz')
     stress.add_argument('--seed', type=int, default=17)
     stress.add_argument('--rounds', type=int, default=1000)
+    weighted = sub.add_parser('bench-weighted')
+    weighted.add_argument('--population', type=int, default=36)
+    weighted.add_argument('--rounds', type=int, default=1000)
+    weighted.add_argument('--weight', type=int, default=10**12)
+    weighted_fuzz = sub.add_parser('fuzz-weighted')
+    weighted_fuzz.add_argument('--seed', type=int, default=17)
+    weighted_fuzz.add_argument('--rounds', type=int, default=1000)
     args = parser.parse_args(argv)
     try:
         if args.operation == 'bench':
             print(encode(bench(args.population, args.rounds)))
             return 0
+        if args.operation == 'bench-weighted':
+            print(encode(bench_weighted(args.population, args.rounds, args.weight)))
+            return 0
         if args.operation == 'fuzz':
             print(encode(fuzz(args.seed, args.rounds)))
+            return 0
+        if args.operation == 'fuzz-weighted':
+            print(encode(fuzz_weighted(args.seed, args.rounds)))
             return 0
         store = Store(args.db)
         if args.operation == 'demo':

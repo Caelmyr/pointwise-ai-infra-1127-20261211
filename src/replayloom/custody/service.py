@@ -2,7 +2,7 @@
 
 from ..catalog.api import require_sealed
 from ..contracts import require, shape, token
-from .models import Withdrawal, annotate, available_segments, check_window, exposure_totals, range_exposure, reason_rollup, source_rollup
+from .models import Withdrawal, annotate, available_segments, check_window, exposure_totals, range_exposure, reason_rollup, source_rollup, withdrawal_impact
 from .api import commitments, record, snapshot_counts, withdrawals
 
 
@@ -15,7 +15,8 @@ def withdraw(db, packet):
     require(not reserved, 'a trainer holds an open lead receipt for this clip', 409)
     created = record(db, request)
     return request.wire() | {'created': created, 'sealed_population': seal['population'],
-                             'settled_requests': settled, 'counts': snapshot_counts(db, request.cycle)}
+                             'settled_requests': settled, 'counts': snapshot_counts(db, request.cycle),
+                             'impact': withdrawal_impact(seal, withdrawals(db, request.cycle))}
 
 
 def availability(db, packet):

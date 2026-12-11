@@ -5,7 +5,7 @@ import json
 
 def evidence(db, cycle, request=None):
     query = '''
-        SELECT r.cycle,r.request,r.trainer,r.ordinal,r.lead,r.seal,r.keys,d.record
+        SELECT r.cycle,r.request,r.trainer,r.ordinal,r.lead,r.seal,r.keys,r.replicas,d.record
         FROM reservations r LEFT JOIN deliveries d USING(cycle,request)
         WHERE r.cycle=? AND (? IS NULL OR r.request=?) ORDER BY r.request
     '''
@@ -13,6 +13,7 @@ def evidence(db, cycle, request=None):
         item = dict(row)
         record = item.pop('record')
         item['keys'] = json.loads(item['keys'])
+        item['replicas'] = json.loads(item['replicas'] or '[]')
         yield item, None if record is None else json.loads(record)
 
 

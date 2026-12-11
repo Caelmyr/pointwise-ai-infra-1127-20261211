@@ -3,7 +3,8 @@
 from ..catalog.api import require_sealed
 from ..contracts import number, require, shape, token
 from ..custody.api import withdrawals
-from ..tickets.api import select_entries, selection
+from ..tickets.api import select_entries, ticket_detail
+from ..tickets.models import weight_of
 from .models import Request, Reservation, check_recovery, normalize_observed, queue_totals, receipt_check
 from .api import for_trainer, owning, queue_range, read, save, waiting_for_leads
 
@@ -15,10 +16,12 @@ def claim(db, packet):
     if existing is not None:
         require(request == existing.request, 'request id already has a different receipt', 409)
         return _receipt(body, existing, False)
-    keys = selection(body, request.ordinal)
+    detail = ticket_detail(body, request.ordinal)
+    keys = detail['keys']
     unavailable = withdrawals(db, request.cycle)
     require(all(key not in unavailable for key in keys), 'ticket has an unavailable clip', 409)
-    new = Reservation(request, tuple(keys), body['digest'])
+    weights = tuple(weight_of(entry) for entry in select_entries(body, keys))
+    new = Reservation(request, tuple(keys), detail['replicas'], weights, body['digest'])
     save(db, new)
     return _receipt(body, new, True)
 

@@ -10,14 +10,14 @@ def worker_digest(db, cycle, worker):
 
 def persist(db, part, digest):
     db.execute('INSERT INTO parts VALUES (?,?,?)', (part.cycle, part.worker, digest))
-    db.executemany('INSERT INTO clips VALUES (?,?,?,?,?,?)',
-                   ((part.cycle, part.worker, clip.key, clip.store, clip.offset, clip.frames)
-                    for clip in part.clips))
+    db.executemany('INSERT INTO clips VALUES (?,?,?,?,?,?,?)',
+                   ((part.cycle, part.worker, clip.key, clip.store, clip.offset, clip.frames,
+                     clip.weight) for clip in part.clips))
 
 
 def clips_for(db, cycle, worker=None):
     rows = db.execute('''
-        SELECT key,store,offset,frames,worker AS source FROM clips
+        SELECT key,store,offset,frames,weight,worker AS source FROM clips
         WHERE cycle=? AND (? IS NULL OR worker=?) ORDER BY key COLLATE BINARY
     ''', (cycle, worker, worker))
     return [Clip(**dict(row)) for row in rows]

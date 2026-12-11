@@ -80,6 +80,42 @@ def check_window(value):
     return start, stop
 
 
+def withdrawal_impact(seal, withdrawn):
+    """Group and ticket price of a withdrawal, derived from the compact seal.
+
+    ``remaining_tickets`` is ``e_size`` over the surviving weights, so the
+    blocked ticket count is one subtraction from the seal total.  Neither
+    number is ever materialised per group or per ticket.
+    """
+    from ..tickets.models import weight_of
+
+    entries = seal['entries']
+    size = seal['size']
+    clean = [0] * (size + 1)
+    clean[0] = 1
+    for entry in entries:
+        if entry['key'] in withdrawn:
+            continue
+        weight = weight_of(entry)
+        for degree in range(size, 0, -1):
+            clean[degree] += clean[degree - 1] * weight
+    remaining = clean[size]
+    available_keys = sum(1 for entry in entries if entry['key'] not in withdrawn)
+    total = int(seal['total'])
+    return {
+        'withdrawn_keys': len(withdrawn),
+        'remaining_groups': str(_groups(available_keys, size)),
+        'withdrawn_groups': str(_groups(len(entries), size) - _groups(available_keys, size)),
+        'remaining_tickets': str(remaining),
+        'withdrawn_tickets': str(total - remaining),
+    }
+
+
+def _groups(population, size):
+    from math import comb
+    return comb(population, size) if 0 <= size <= population else 0
+
+
 def range_exposure(entries, start, stop):
     exposed = []
     for item in entries:

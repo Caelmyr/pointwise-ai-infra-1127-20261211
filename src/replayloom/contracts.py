@@ -50,6 +50,13 @@ class Clip:
     offset: int
     frames: int
     source: str
+    weight: int = 1
 
     def wire(self):
-        return vars(self)
+        # Omitting the neutral weight keeps equal-weight receipts, digests and
+        # sealed descriptors byte-for-byte identical to the pre-weight format.
+        data = {'key': self.key, 'store': self.store, 'offset': self.offset,
+                'frames': self.frames, 'source': self.source}
+        if self.weight != 1:
+            data['weight'] = self.weight
+        return data

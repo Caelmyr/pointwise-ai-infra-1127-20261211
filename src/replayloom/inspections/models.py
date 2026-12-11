@@ -23,6 +23,8 @@ def inspect_delivery(reservation, record, sealed):
             discrepancies.append('manifest_checksum')
         if [clip['key'] for clip in record['clips']] != reservation['keys']:
             discrepancies.append('manifest_order')
+        if list(record.get('replicas', [])) != list(reservation.get('replicas', [])):
+            discrepancies.append('manifest_replicas')
         offset = 0
         for clip in record['clips']:
             if (clip['batch_start'], clip['batch_stop']) != (offset, offset + clip['frames']):

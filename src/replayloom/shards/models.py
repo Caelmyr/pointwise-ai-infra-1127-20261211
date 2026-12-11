@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from ..contracts import Clip, fingerprint, number, require, shape, token
 
 
+MAX_WEIGHT = 10**12
+
+
 @dataclass(frozen=True)
 class Part:
     cycle: str
@@ -29,10 +32,11 @@ class Part:
 
 
 def _clip(payload, worker):
-    shape(payload, ('key', 'store', 'offset', 'frames'))
+    shape(payload, ('key', 'store', 'offset', 'frames'), ('weight',))
+    weight = number(payload.get('weight', 1), 'weight', 1, MAX_WEIGHT)
     return Clip(token(payload['key'], 'clip key'), token(payload['store'], 'store'),
                 number(payload['offset'], 'offset', 0, 2**40),
-                number(payload['frames'], 'frames', 1, 4096), worker)
+                number(payload['frames'], 'frames', 1, 4096), worker, weight)
 
 
 def check_extents(clips):

@@ -12,15 +12,28 @@ def read(db, cycle, request):
     if row is None:
         return None
     identity = Request(row['cycle'], row['request'], row['trainer'], int(row['ordinal']))
-    return Reservation(identity, tuple(json.loads(row['keys'])), row['seal'])
+    keys = tuple(json.loads(row['keys']))
+    weights = tuple(json.loads(row['weights'])) if row['weights'] is not None else _weights_from_seal(db, cycle, keys)
+    replicas = tuple(json.loads(row['replicas'])) if row['replicas'] else (0,) * len(keys)
+    return Reservation(identity, keys, replicas, weights, row['seal'])
+
+
+def _weights_from_seal(db, cycle, keys):
+    row = db.execute('SELECT descriptor FROM seals WHERE cycle=?', (cycle,)).fetchone()
+    if row is None:
+        return (1,) * len(keys)
+    entries = {entry['key']: entry for entry in json.loads(row['descriptor'])['entries']}
+    return tuple(entries.get(key, {}).get('weight', 1) for key in keys)
 
 
 def save(db, reservation):
     identity = reservation.request.identity()
     db.execute('''
-        INSERT INTO reservations (cycle,request,trainer,ordinal,lead,keys,seal)
-        VALUES (:cycle,:request,:trainer,:ordinal,:lead,:keys,:seal)
+        INSERT INTO reservations (cycle,request,trainer,ordinal,lead,keys,replicas,weights,seal)
+        VALUES (:cycle,:request,:trainer,:ordinal,:lead,:keys,:replicas,:weights,:seal)
     ''', identity | {'lead': reservation.lead, 'keys': encode(reservation.keys),
+                     'replicas': encode(reservation.replicas),
+                     'weights': encode(reservation.weights),
                      'seal': reservation.seal})
 
 

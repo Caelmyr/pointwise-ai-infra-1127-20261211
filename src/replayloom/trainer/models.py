@@ -37,6 +37,7 @@ def ready(reservation, clips):
         'state': 'ready', 'seal': reservation.seal, 'receipt': reservation.proof(),
         'lead': reservation.lead, 'clips': rows, 'frames': frames,
         'source_reads': storage_reads(rows),
+        'replicas': list(reservation.replicas), 'replica_offset': reservation.replica_offset,
     }
     return manifest | {'checksum': fingerprint(manifest)}
 
@@ -45,6 +46,9 @@ def blocked(reservation, lost):
     return reservation.request.identity() | {
         'state': 'blocked', 'seal': reservation.seal, 'receipt': reservation.proof(),
         'lead': reservation.lead, 'unavailable': lost,
+        'replicas': list(reservation.replicas), 'replica_offset': reservation.replica_offset,
+        'retained_lead': reservation.lead,
+        'reason': 'withdrawn_clip_in_group',
     }
 
 
