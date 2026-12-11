@@ -1,0 +1,9 @@
+{
+  "cycle": "voice-001",
+  "worker": "capture-west",
+  "clips": [
+    {"key": "B", "store": "wave-east", "offset": 32, "frames": 16},
+    {"key": "A", "store": "wave-east", "offset": 0, "frames": 32},
+    {"key": "C", "store": "wave-north", "offset": 16, "frames": 24}
+  ]
+}

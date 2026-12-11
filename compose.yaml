@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "23040:8080"
+    volumes:
+      - replay:/data
+volumes:
+  replay:
